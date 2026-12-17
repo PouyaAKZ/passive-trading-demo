@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Passive Trading | آزمایشگاه فیوچرز</title>
+<link rel="stylesheet" href="style.css">
+<header><strong dir="ltr"><i>◩</i> Passive Trading</strong><span>فقط شبیه‌سازی · بدون اتصال به حساب</span></header>
+<main>
+<h1>آزمایشگاه فیوچرز</h1>
+<p id="date"></p>
+<section class="controls">
+<label>قرارداد <select id="coin" dir="ltr"><option>BTC</option><option>ETH</option></select></label>
+<label>بازهٔ آزمون <select id="days"><option value="30">۳۰ روز</option><option value="14">۱۴ روز</option><option value="7">۷ روز</option></select></label>
+<label>ریسک هر معامله <select id="risk"><option value="0.25">۰٫۲۵٪</option><option selected value="0.5">۰٫۵٪</option><option value="1">۱٪</option></select></label>
+</section>
+<article>
+<div id="metrics" aria-live="polite"></div>
+<div class="line"><h2>ارزش حساب مجازی</h2><output id="point" dir="ltr"></output></div>
+<canvas aria-label="نمودار ارزش حساب به تتر با زمان از چپ به راست"></canvas>
+<p id="status"></p>
+</article>
+<details><summary>این نتایج چطور محاسبه شده‌اند؟</summary>
+<p>هر سناریو با ۱۰۰ تتر شروع می‌شود. در حرکت جهت‌دار بازار، ربات با روند همراه می‌شود. در بازار خنثی و فاصلهٔ زیاد از میانگین، بازگشت قیمت را آزمایش می‌کند. در وضعیت مبهم صبر می‌کند. ورود در ابتدای ساعت بعد انجام می‌شود.</p>
+<p>فاصلهٔ حد ضرر دو برابر میانگین دامنهٔ واقعی است. هدف در روند دو برابر و در بازگشت ۱٫۲۵ برابر فاصلهٔ حد ضرر است. نسبت ارزش پوزیشن به سرمایه حداکثر ۲ است. در صورت لمس هر دو حد در یک ساعت، ضرر اول حساب می‌شود. افت سرمایه با قیمت پایان هر ساعت محاسبه می‌شود.</p>
+<p>در هر سمت ۰٫۰۶٪ کارمزد و ۰٫۰۲٪ لغزش فرض شده است. فاندینگ، لیکوییدیشن، حداقل حجم و پر شدن ناقص سفارش لحاظ نشده‌اند. هدف ۱۰٪ ماهانه صرفاً برای مقایسه است. نتایج تاریخی تضمین بازده نیستند.</p></details>
+<div class="line"><h2>دفتر معاملات</h2><button id="download">دریافت CSV ↓</button></div>
+<div class="scroll"><table><thead><tr><th>ورود UTC</th><th>جهت</th><th>روش</th><th>ورود</th><th>حد ضرر</th><th>هدف</th><th>خروج</th><th>علت</th><th>سود خالص</th></tr></thead><tbody></tbody></table></div>
+<footer>Toobit · USDT Perpetual · 1H &nbsp; / &nbsp; گزارش تاریخی ثابت</footer>
+</main><script src="report.js"></script><script src="app.js"></script></html>
