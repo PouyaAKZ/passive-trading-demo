@@ -1,13 +1,20 @@
 const $=s=>document.querySelector(s),f=n=>n.toFixed(2),pct=n=>(n>0?'+':'')+f(n)+'%',tone=n=>n>0?'up':n<0?'down':''
 const time=t=>new Date(t).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
-const names={learner:'یادگیرنده',strict:'یادگیرندهٔ سخت‌گیر',baseline:'مدل پایه',adaptive:'تطبیقی ثابت',breakout:'شکست',pullback:'پولبک',reversion:'بازگشت به میانگین',momentum:'مومنتوم',multi:'تأیید چندبازه‌ای',volatility:'انبساط قیمت',support:'بازگشت از سطح',channel:'شکست کانال',cash:'انتظار',range:'بازگشت',trend:'روند'}
+const names={blend:'ترکیبی',price:'مدل قیمت',experts:'انتخاب‌گر روش',frozen:'ترکیبی ثابت',learner:'یادگیرنده',strict:'یادگیرندهٔ سخت‌گیر',baseline:'مدل پایه',adaptive:'تطبیقی ثابت',breakout:'شکست',pullback:'پولبک',reversion:'بازگشت به میانگین',momentum:'مومنتوم',multi:'تأیید چندبازه‌ای',volatility:'انبساط قیمت',support:'بازگشت از سطح',channel:'شکست کانال',cash:'انتظار',range:'بازگشت',trend:'روند'}
 const regimes={up:'صعودی',down:'نزولی',range:'خنثی',volatile:'پرنوسان'}
-let data,asset='BTC',kind='replay',model='learner',rows=[],curve,base,end
+let data,asset='BTC',kind='fwd',model='blend',suite='ml',rows=[],curve,base,end
 const canvas=$('canvas'),ctx=canvas.getContext('2d')
 function draw(at){
  if(!curve)return
  const w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio
  canvas.width=w*r;canvas.height=h*r;ctx.scale(r,r)
+ if(curve.length===1){
+  ctx.fillStyle='#aab8bc';ctx.textAlign='center';ctx.font='14px Tahoma'
+  ctx.fillText('در انتظار اولین کندل کامل',w/2,h/2)
+  ctx.fillStyle='#90ebcd';ctx.font='22px Consolas';ctx.fillText('100.00 USDT',w/2,h/2-34)
+  $('#hover').textContent=time(end)
+  return
+ }
  const min=Math.min(...curve,...base)-.25,max=Math.max(...curve,...base)+.25
  const x=i=>9+(w-68)*i/Math.max(1,curve.length-1),y=v=>15+(h-47)*(max-v)/(max-min)
  ctx.direction='ltr';ctx.font='11px monospace';ctx.fillStyle='#a5babc'
@@ -18,7 +25,7 @@ function draw(at){
  const date=i=>end-(curve.length-1-i)*3600000
  for(let k=0;k<=Math.min(3,curve.length-1);k++){
   const i=Math.round((curve.length-1)*k/Math.min(3,Math.max(1,curve.length-1)))
-  ctx.fillText(time(date(i)).split('،')[0],Math.max(0,x(i)-16),h-6)
+  ctx.fillText((curve.length<=24?time(date(i)).split('،').at(-1):time(date(i)).split('،')[0]),Math.max(0,x(i)-16),h-6)
  }
  for(const [a,color] of [[base,'#f5c27c'],[curve,'#90ebcd']]){
   ctx.beginPath();ctx.setLineDash(a===base?[4,4]:[]);ctx.strokeStyle=color;ctx.lineWidth=a===curve?2:1.3
@@ -34,24 +41,55 @@ canvas.onpointermove=e=>draw(Math.max(0,Math.min(curve.length-1,Math.round((e.of
 canvas.onpointerleave=window.onresize=()=>draw()
 const gain=o=>o.curve.at(-1)-100
 const win=o=>o.count?f(100*o.wins/o.count)+'%':'—'
+function progress(m){
+ const history=m.history,last=history.at(-1),now=m.trials.blend.fwd,fixed=m.trials.frozen.fwd
+ const gap=gain(now)-gain(fixed)
+ $('#asof').textContent='شروع آزمون '+time(data.ml.first)+' تهران · مستقل از بازپخش'
+ $('#delta').innerHTML='اختلاف بازده ترکیبی با نسخهٔ ثابت &nbsp;<b dir="ltr" class="'+tone(gap)+'">'+(gap>0?'+':'')+f(gap)+'</b> واحد درصد'
+ $('#enough').textContent=m.ready?'از حداقل نمونه عبور کرده‌ایم. پایداری عملکرد نیاز به بررسی دارد.':'برای ارزیابی، حداقل ۳۰ روز و ۳۰ خروج برای هر دو مدل لازم است. خروج‌ها '+now.count+' و '+fixed.count+' مورد است.'
+ $('#track').innerHTML=m.progress.slice().reverse().map(r=>'<div><small>'+time(r.time)+'</small><span class="up">ترکیبی '+f(r.blend)+'</span><em>ثابت '+f(r.frozen)+'</em></div>').join('')
+ const complete=history.filter(d=>d.full&&d.labels)
+ const avg=k=>complete.reduce((s,d)=>s+d[k]*d.labels,0)/complete.reduce((s,d)=>s+d.labels,0)
+ $('#mae').innerHTML=complete.length?'<span class="up">مدل '+avg('mae').toFixed(3)+'</span><span class="warning">معیار ساده '+avg('naive').toFixed(3)+'</span> · '+complete.length+' روز کامل':'هنوز روز کامل نداریم'
+ const max=Math.max(.01,...complete.flatMap(r=>[r.mae,r.naive]))*1.07
+ const points=k=>complete.map((d,i)=>(44+420*i/Math.max(1,complete.length-1))+','+(90-80*d[k]/max)).join(' ')
+ $('#trend').innerHTML='<g stroke="#324248"><path d="M44 10H464 M44 50H464 M44 90H464"/></g><g fill="#aab8bc" font-size="11"><text x="5" y="13">'+f(max)+'</text><text x="5" y="54">'+f(max/2)+'</text><text x="24" y="94">0</text><text x="44" y="108">قدیمی‌تر</text><text x="428" y="108">جدیدتر</text></g><polyline fill="none" stroke="#f5c27c" stroke-dasharray="4 3" stroke-width="1.7" points="'+points('naive')+'"/><polyline fill="none" stroke="#90ebcd" stroke-width="2.3" points="'+points('mae')+'"/>'
+ $('#versions').innerHTML=history.slice().reverse().map(d=>'<tr><td>'+time(d.cut)+'</td><td>'+(d.cut<data.ml.first?'بازسازی':'پس از شروع')+'</td><td>'+d.n+'</td><td>'+d.labels+'</td><td>'+ (d.mae?.toFixed(3)??'—')+'</td><td>'+(d.naive?.toFixed(3)??'—')+'</td><td>'+(d.full?'کامل':'در حال ارزیابی')+'</td></tr>').join('')
+ $('#training').textContent='آخرین نسخهٔ روزانه · '+time(last.cut)+' تهران · '+last.n+' ساعت آموزش'
+ $('#decisions').innerHTML=Object.entries(m.signals).map(([id,s])=>'<div class="choice '+(model===id?'active':'')+'"><span>'+names[id]+'</span><strong class="'+tone(s.side)+'">'+(s.side===1?'خرید فرضی':s.side===-1?'فروش فرضی':'انتظار')+'</strong><small>'+(s.side?names[s.name]:'شرایط ورود فراهم نیست')+'</small></div>').join('')
+ $('#explain').textContent='این‌ها ارزیابی آخرین کندل‌اند. مدل ترکیبی فقط وقتی وارد می‌شود که مدل قیمت و انتخاب‌گر روش هم‌جهت باشند و امتیاز کافی بگیرند. موقعیت باز یا توقف ریسک می‌تواند مانع ورود شود.'
+ $('#review').textContent=model==='frozen'?'نسخهٔ ثابت در هر آزمون، وزن‌های اولین روز همان دوره را حفظ می‌کند.':'روزانه یک نسخه ذخیره می‌شود. سود و زیان با بستن آزمایشی موقعیت حداکثر پس از ۱۲ ساعت محاسبه می‌شود.'
+}
 function render(){
- const m=data.markets[asset],tr=m.trials,o=tr[model][kind],live=kind==='fwd'
- curve=o.curve;base=tr.baseline[kind].curve;end=m.end
+ const m=data.markets[asset],learning=suite==='ml'&&!!data.ml, mode=learning?data.ml.markets[asset]:m
+ const tr=mode.trials,live=kind==='fwd'
+ if(!tr[model])model=learning?'blend':'learner'
+ const o=tr[model][kind],reference=learning?(model==='frozen'?'blend':'frozen'):'baseline'
+ const start=learning?data.ml.first:data.first
+ $('#strategy').replaceChildren(...Object.keys(tr).map(k=>new Option(names[k],k)))
+ $('#progress').hidden=!learning
+ $('#rankTitle').textContent=learning?'مقایسهٔ چهار مدل':'مقایسهٔ ۱۲ روش قبلی'
+ $('#legend').innerHTML='━ '+names[model]+' &nbsp; <em>┄ '+names[reference]+'</em>'
+ document.querySelectorAll('[data-suite],[data-market]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.suite===suite||b.dataset.market===asset)))
+ curve=o.curve;base=tr[reference][kind].curve;end=Math.max(live?start:0,m.end)
  document.querySelectorAll('[data-coin],[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.coin===asset||b.dataset.kind===kind)))
  $('#strategy').value=model
- $('#scope').textContent=live?'آزمون مستقل از '+time(data.first)+' تهران · ارزش فعلی با احتساب پوزیشن باز':'بازپخش '+m.length+' ساعت گذشته · آموزش با داده‌های قبل از هر روز · خروج در پایان دوره'
+ $('#scope').textContent=live?'آزمون مستقل از '+time(start)+' تهران · ارزش فعلی با احتساب پوزیشن باز':'بازپخش '+mode.length+' ساعت گذشته · آموزش با داده‌های قبل از هر روز · خروج در پایان دوره'
  $('#title').textContent=names[model]+' · '+asset
  $('#market').textContent='آخرین قیمت '+f(m.price)+' تتر · بازار '+regimes[m.regime]
- $('#stats').innerHTML=[['حساب مجازی',f(curve.at(-1))+' $'],['بازده',pct(gain(o)),tone(gain(o))],['بیشترین افت',f(o.drawdown)+'%'],['معاملات بسته',o.count],['نرخ برد',win(o)]].map(([l,v,c])=>'<span>'+l+'<b dir="ltr" class="'+(c||'')+'">'+v+'</b></span>').join('')
+ $('#stats').innerHTML=[['حساب مجازی',f(curve.at(-1))+' USDT'],['بازده',pct(gain(o)),tone(gain(o))],['بیشترین افت',f(o.drawdown)+'%'],['معاملات بسته',o.count],['نرخ برد',win(o)]].map(([l,v,c])=>'<span>'+l+'<b dir="ltr" class="'+(c||'')+'">'+v+'</b></span>').join('')
  const net=curve.length===721?100*(curve.at(-1)/curve[0]-1):null
- $('#target').textContent=net===null?'مقایسه با هدف ۱۰٪ پس از ۳۰ روز کامل فعال می‌شود.':'بازده ۳۰ روز اخیر ‎'+pct(net)+' · '+f(Math.abs(10-net))+' واحد درصد '+(net>=10?'بالاتر':'پایین‌تر')+' از هدف ۱۰٪'
+ $('#target').textContent=curve.length===1?'آزمون تازه شروع شده است. نمودار با ثبت اولین ساعت کامل شکل می‌گیرد.':net===null?'مقایسه با هدف ۱۰٪ پس از ۳۰ روز کامل فعال می‌شود.':'بازده ۳۰ روز اخیر ‎'+pct(net)+' · '+f(Math.abs(10-net))+' واحد درصد '+(net>=10?'بالاتر':'پایین‌تر')+' از هدف ۱۰٪'
  const p=o.pos
  $('#position').textContent=(o.halt?'ورود جدید متوقف است. ':'')+(p?((p.side===1?'خرید':'فروش')+' باز · ورود '+f(p.entry)+' · حد ضرر '+f(p.stop)+' · هدف '+f(p.target)+' · نسبت موقعیت '+p.exposure.toFixed(3)+'×'):live?'پوزیشن باز ندارد.':'این بازپخش در انتهای دوره تسویه شده است.')
+ if(learning)progress(mode)
+ else{
  const key=model==='strict'?'strict':'learner',choice=m.current[key]
  $('#training').textContent=names[key]+' · آموزش '+time(m.modelTime)+' تهران · حداقل '+(key==='strict'?10:5)+' نمونه برای هر روش در هر وضعیت'
  $('#decisions').innerHTML=Object.entries(choice).map(([k,s])=>'<div class="choice '+(k===m.regime?'active':'')+'"><span>'+regimes[k]+(k===m.regime?' • اکنون':'')+'</span><span>'+names[s.name]+'</span><small>'+(s.name==='cash'?'هیچ روش واجد شرایطی پیدا نشد':s.n+' معامله · امتیاز تعدیل‌شده '+s.score.toFixed(3))+'</small></div>').join('')
  $('#explain').textContent='امتیاز از سود و زیان به نسبت ریسک اولیه به دست می‌آید. برای نمونه‌های کم یا پراکندگی زیاد، امتیاز کاهش می‌یابد. انتخاب روش به معنی ورود قطعی نیست.'
  $('#review').textContent={collecting:'بررسی روزانه · هنوز دادهٔ کافی برای مقایسهٔ نهایی نداریم.',retain:'بررسی روزانه · تغییر مدل پیشنهاد نشد.','review-strict':'بررسی روزانه · نسخهٔ سخت‌گیر نیاز به ارزیابی بیشتر دارد.'}[m.review]
+ }
  $('#rank').innerHTML=Object.keys(tr).sort((a,b)=>gain(tr[b][kind])-gain(tr[a][kind])).map(k=>{
   const r=tr[k][kind]
   return '<tr class="'+(k===model?'selected':'')+'"><td><button data-model="'+k+'">'+names[k]+'</button></td><td dir="ltr" class="'+tone(gain(r))+'">'+pct(gain(r))+'</td><td dir="ltr">'+f(r.drawdown)+'%</td><td>'+r.count+'</td><td dir="ltr">'+win(r)+'</td><td>'+(r.halt?'توقف ورود':r.pos?(r.pos.side===1?'خرید باز':'فروش باز'):live?'بدون پوزیشن':'تسویه')+'</td></tr>'
@@ -59,7 +97,7 @@ function render(){
  rows=o.trades.slice().reverse()
  $('#journal').textContent='دفتر معاملات · '+names[model]
  $('#csv').disabled=!rows.length
- $('#rows').innerHTML=rows.map(t=>'<tr>'+[time(t.time),t.side===1?'Long':'Short',names[t.mode],...[t.entry,t.stop,t.target,t.price].map(f),{end:'پایان دوره',gap:'شکاف',target:'هدف',stop:'حد ضرر'}[t.reason],t.exposure.toFixed(3)+"×",f(t.pnl)].map((s,i)=>'<td dir="ltr" class="'+(i===9?tone(t.pnl):'')+'">'+s+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="10">هنوز معامله‌ای بسته نشده است.</td></tr>'
+ $('#rows').innerHTML=rows.map(t=>'<tr>'+[time(t.time),t.side===1?'Long':'Short',names[t.mode],...[t.entry,t.stop,t.target,t.price].map(f),{end:'پایان دوره',gap:'شکاف',timeout:'۱۲ ساعت',target:'هدف',stop:'حد ضرر'}[t.reason],t.exposure.toFixed(3)+"×",f(t.pnl)].map((s,i)=>'<td dir="ltr" class="'+(i===9?tone(t.pnl):'')+'">'+s+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="10">هنوز معامله‌ای بسته نشده است.</td></tr>'
  const lab=data.patterns?.[asset]
  const title={engulf:'پوشای بدنه',inside:'شکست کندل درونی',break4h:'شکست محدودهٔ ۴ساعته'}
  $('#ptest').textContent=lab?'تا '+time(lab.end)+' تهران · '+(end-lab.end>=86400000?'داده قدیمی است · ':'')+'انتخاب پیش از آزمون '+(lab.selection==='cash'?'انتظار':title[lab.selection.split('-')[0]]+' · '+lab.selection.split('-')[1]+' دقیقه'):'در انتظار دادهٔ معتبر'
@@ -70,7 +108,7 @@ function render(){
 $('#strategy').onchange=e=>{model=e.target.value;render()}
 $('#lab').onclick=e=>{
  const b=e.target.dataset
- if(b.model||b.kind||b.coin){model=b.model||model;asset=b.coin||asset;kind=b.kind||kind;render();if(b.model)$('#period').scrollIntoView()}
+ if(b.suite||b.model||b.kind||b.market){suite=b.suite||suite;model=b.model||model;asset=b.market||asset;kind=b.kind||kind;render();if(b.model)$('#period').scrollIntoView()}
 }
 $('#csv').onclick=()=>{
  if(!rows.length)return
@@ -84,11 +122,11 @@ async function refresh(){
   const res=await fetch('snapshot.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(18000)})
   if(!res.ok)throw Error()
   const next=await res.json()
-  if(!data)for(const k of Object.keys(next.markets.BTC.trials))$('#strategy').add(new Option(names[k],k))
+  if(!next.ml){suite='classic';$('[data-suite=ml]').disabled=true}else $('[data-suite=ml]').disabled=false
   data=next;$('#lab').hidden=false;render()
-  const stale=Date.now()-end>7200000
+  const stale=Date.now()-data.markets[asset].end>7200000
   $('#health').className=stale?'warning':''
-  $('#health').textContent=(stale?'⚠ بیش از دو ساعت تأخیر · ':'')+'آخرین کندل تا '+time(end)+' تهران'
+  $('#health').textContent=(stale?'⚠ بیش از دو ساعت تأخیر · ':'')+'آخرین کندل تا '+time(data.markets[asset].end)+' تهران'
  }catch{$('#health').className='warning';$('#health').textContent='دریافت گزارش تازه ممکن نشد. '+(data?'گزارش قبلی نمایش داده می‌شود.':'دوباره تلاش کن.')}
  finally{$('#refresh').disabled=false}
 }

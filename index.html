@@ -1,33 +1,45 @@
 <!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Passive Trading • آزمایشگاه دمو</title><link rel="stylesheet" href="lab.css"></head>
-<body><header><nav><strong dir="ltr"><i>▰</i> Passive Trading</strong><span>فقط دمو · بدون ارسال سفارش</span><button id="refresh">تازه‌سازی ↻</button></nav></header>
+<title>Passive Trading • آزمایشگاه دمو</title><link rel="stylesheet" href="lab.css?v=5"></head>
+<body><header><nav><strong dir="ltr"><i>▰</i> Passive Trading</strong><span>دمو · شبیه‌سازی بدون ارسال سفارش</span><button id="refresh">تازه‌سازی ↻</button></nav></header>
 <main>
 <div class="row"><h1>آزمایشگاه معاملات</h1><div id="health" role="status">دریافت گزارش از GitHub…</div></div>
 <section id="lab" hidden>
+<div class="row tabs"><div class="group" id="suite"><button data-suite="ml">مدل‌های یادگیرنده</button><button data-suite="classic">آزمایش‌های قبلی</button></div><div class="group" dir="ltr" id="symbols"><button data-market="BTC">BTC</button><button data-market="ETH">ETH</button></div></div>
 <div class="row filters"><div class="group" id="period"><button data-kind="replay">بازپخش تاریخی</button><button data-kind="fwd">آزمون رو‌به‌جلو</button></div>
-<div class="group" dir="ltr" id="assets"><button data-coin="BTC">BTC</button><button data-coin="ETH">ETH</button></div>
+
 <select id="strategy" aria-label="مدل"></select></div>
 <p id="scope"></p>
 <div class="grid"><article>
 <div class="row"><h2 id="title"></h2><small id="market"></small></div>
 <div id="stats"></div>
-<div class="row"><span class="key">━ ارزش حساب &nbsp; <em>┄ مدل پایه</em></span><output id="hover" dir="ltr"></output></div>
+<div class="row"><span id="legend" class="key">━ ارزش حساب &nbsp; <em>┄ مدل پایه</em></span><output id="hover" dir="ltr"></output></div>
 <canvas aria-label="ارزش حساب در مقایسه با مدل پایه بر حسب تتر"></canvas>
 <p id="target"></p><div id="position"></div></article>
 <aside><h2>مدل امروز چه یاد گرفت؟</h2><p id="training"></p><div id="decisions"></div>
 <p id="explain"></p><small id="review"></small></aside></div>
-<div class="row"><h2>مقایسهٔ ۱۲ روش</h2><small>برای دیدن نمودار، نام روش را انتخاب کن.</small></div>
+<section id="progress">
+<div class="row"><h2>آیا بازآموزی روزانه کمک کرده؟</h2><small id="asof"></small></div>
+<div class="duo"><article><h3>آزمون رو‌به‌جلو</h3><div id="delta"></div><p id="enough"></p>
+<div id="track"></div></article>
+<article><h3>خطای مدل قیمت پس از آموزش</h3>
+<div id="mae"></div>
+<svg id="trend" viewBox="0 0 480 116" role="img" aria-label="خطای پیش‌بینی مدل قیمت و معیار ساده، از گذشته در چپ تا امروز در راست"></svg>
+<small>هرچه خطا کمتر باشد، پیش‌بینی به نتیجه نزدیک‌تر است. کاهش خطا لزوماً به سود بیشتر نمی‌انجامد.</small></article></div>
+<details><summary>تاریخچهٔ نسخه‌های روزانه و خطاها</summary>
+<p>سطرهای قبل از آغاز دمو بازسازی تاریخی‌اند. هر نسخه فقط داده‌های ۳۰ روز پیش از زمان آموزش را دیده است. خطا میانگین فاصلهٔ مطلق پیش‌بینی از نتیجهٔ خرید و فروش فرضی به واحد ریسک اولیه است. معیار ساده، میانگین دورهٔ آموزش است. ساعت‌های هم‌پوشان مستقل نیستند.</p>
+<div class="table"><table><thead><tr><th>نسخه · تهران</th><th>منبع</th><th>نمونهٔ آموزش</th><th>نتیجهٔ قابل سنجش</th><th>خطای مدل</th><th>خطای معیار</th><th>وضعیت</th></tr></thead><tbody id="versions"></tbody></table></div></details></section>
+<div class="row"><h2 id="rankTitle">مقایسهٔ مدل‌ها</h2><small>برای دیدن نمودار، نام روش را انتخاب کن.</small></div>
 <div class="table"><table><thead><tr><th>روش</th><th>بازده</th><th>بیشترین افت</th><th>بسته‌شده</th><th>نرخ برد</th><th>وضعیت</th></tr></thead><tbody id="rank"></tbody></table></div>
 <div class="row"><h2 id="journal"></h2><button id="csv">دریافت CSV ↓</button></div>
 <div class="table"><table><thead><tr><th>ورود · تهران</th><th>جهت</th><th>الگو</th><th>ورود</th><th>حد ضرر</th><th>هدف</th><th>خروج</th><th>علت</th><th>نسبت موقعیت به حساب</th><th>خالص</th></tr></thead><tbody id="rows"></tbody></table></div>
 <h2>آزمایش الگوها و فاصلهٔ زمانی</h2>
 <p id="ptest"></p><div class="table"><table><thead><tr><th>روش</th><th>دقیقه</th><th>آموزش ۵ روز</th><th>آزمون ۵ روز</th><th>افت آزمون</th><th>معامله</th><th>هزینه (تتر)</th><th>اوج نسبت موقعیت</th></tr></thead><tbody id="prows"></tbody></table></div>
 <p>انتخاب بر اساس بازده پنج روز اول منهای نصف افت، حداقل پنج خروج و امتیاز مثبت است. پنج روز بعدی فقط برای ارزیابی است. شبیه‌سازی کندل‌ها در GitHub اجرا می‌شود. در هر سه بازه، خروج و حد ضرر با کندل ۵ دقیقه‌ای بررسی می‌شوند. نسبت موقعیت به حساب در لحظهٔ ورود محاسبه می‌شود.</p>
-<details><summary>روش آزمون، ریسک و محدودیت‌ها</summary>
+<details><summary>روش آزمون، ریسک و محدودیت‌ها</summary><p>در بخش یادگیری، دو مدل درختی از حرکت و شکل کندل‌ها نتیجهٔ فرضی خرید و فروش را تخمین می‌زنند. انتخاب‌گر عملکرد ده روش را در وضعیت فعلی بازار می‌سنجد. مدل ترکیبی فقط با توافق هر دو و عبور امتیاز از آستانه وارد می‌شود. در این بخش حداکثر زمان نگهداری ۱۲ ساعت است. نسخهٔ ثابت وزن‌های اولین روز بازه را نگه می‌دارد. انتخاب بازپخش، نتیجهٔ آزمایش زنده را عوض نمی‌کند.</p>
 <p>هر حساب مستقل با ۱۰۰ تتر شروع می‌شود. در بازپخش، آموزش هر روز فقط از معاملات بسته‌شده در ۳۰ روز پیش از همان روز استفاده می‌کند. در پایان بازپخش پوزیشن باز بسته می‌شود. در آزمون رو‌به‌جلو نتیجه از زمان شروع ثبت و پوزیشن باز با قیمت پایانی ارزش‌گذاری می‌شود. نمودار حداکثر ۳۰ روز و دفتر حداکثر ۱۰۰ معاملهٔ اخیر را نشان می‌دهد.</p>
 <p>ریسک برنامه‌ریزی‌شده ۰٫۵٪، سقف ارزش موقعیت دو برابر موجودی و توقف ورود جدید در افت ۱۰٪ است. هزینه و لغزش فرضی هر طرف ۰٫۰۸٪ است. فاندینگ، لیکوییدیشن، حداقل حجم و پر شدن ناقص سفارش مدل نشده‌اند. هدف پژوهشی ۱۰٪ تضمین بازده نیست.</p>
 <p>داده از کندل یک‌ساعتهٔ توبیت می‌آید. اجرای GitHub ممکن است عقب بیفتد. ساعت‌های جاافتاده با دادهٔ تاریخی پردازش می‌شوند. صفحه هر پنج دقیقه گزارش تازه را بررسی می‌کند.</p></details>
 <footer id="version"></footer></section></main>
-<script src="lab.js?v=4"></script></body></html>
+<script src="lab.js?v=5"></script></body></html>
