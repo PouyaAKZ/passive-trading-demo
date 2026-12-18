@@ -1,28 +1,30 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Passive Trading | آزمایشگاه فیوچرز</title>
-<link rel="stylesheet" href="style.css">
-<header><strong dir="ltr"><i>◩</i> Passive Trading</strong><span>فقط شبیه‌سازی · بدون اتصال به حساب</span></header>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Passive Trading • آزمایشگاه دمو</title><link rel="stylesheet" href="lab.css"></head>
+<body><header><nav><strong dir="ltr"><i>▰</i> Passive Trading</strong><span>فقط دمو · بدون ارسال سفارش</span><button id="refresh">تازه‌سازی ↻</button></nav></header>
 <main>
-<h1>آزمایشگاه فیوچرز</h1>
-<p id="date"></p>
-<section class="controls">
-<label>قرارداد <select id="coin" dir="ltr"><option>BTC</option><option>ETH</option></select></label>
-<label>بازهٔ آزمون <select id="days"><option value="30">۳۰ روز</option><option value="14">۱۴ روز</option><option value="7">۷ روز</option></select></label>
-<label>ریسک هر معامله <select id="risk"><option value="0.25">۰٫۲۵٪</option><option selected value="0.5">۰٫۵٪</option><option value="1">۱٪</option></select></label>
-</section>
-<article>
-<div id="metrics" aria-live="polite"></div>
-<div class="line"><h2>ارزش حساب مجازی</h2><output id="point" dir="ltr"></output></div>
-<canvas aria-label="نمودار ارزش حساب به تتر با زمان از چپ به راست"></canvas>
-<p id="status"></p>
-</article>
-<details><summary>این نتایج چطور محاسبه شده‌اند؟</summary>
-<p>هر سناریو با ۱۰۰ تتر شروع می‌شود. در حرکت جهت‌دار بازار، ربات با روند همراه می‌شود. در بازار خنثی و فاصلهٔ زیاد از میانگین، بازگشت قیمت را آزمایش می‌کند. در وضعیت مبهم صبر می‌کند. ورود در ابتدای ساعت بعد انجام می‌شود.</p>
-<p>فاصلهٔ حد ضرر دو برابر میانگین دامنهٔ واقعی است. هدف در روند دو برابر و در بازگشت ۱٫۲۵ برابر فاصلهٔ حد ضرر است. نسبت ارزش پوزیشن به سرمایه حداکثر ۲ است. در صورت لمس هر دو حد در یک ساعت، ضرر اول حساب می‌شود. افت سرمایه با قیمت پایان هر ساعت محاسبه می‌شود.</p>
-<p>در هر سمت ۰٫۰۶٪ کارمزد و ۰٫۰۲٪ لغزش فرض شده است. فاندینگ، لیکوییدیشن، حداقل حجم و پر شدن ناقص سفارش لحاظ نشده‌اند. هدف ۱۰٪ ماهانه صرفاً برای مقایسه است. نتایج تاریخی تضمین بازده نیستند.</p></details>
-<div class="line"><h2>دفتر معاملات</h2><button id="download">دریافت CSV ↓</button></div>
-<div class="scroll"><table><thead><tr><th>ورود UTC</th><th>جهت</th><th>روش</th><th>ورود</th><th>حد ضرر</th><th>هدف</th><th>خروج</th><th>علت</th><th>سود خالص</th></tr></thead><tbody></tbody></table></div>
-<footer>Toobit · USDT Perpetual · 1H &nbsp; / &nbsp; گزارش تاریخی ثابت</footer>
-</main><script src="report.js"></script><script src="app.js"></script></html>
+<div class="row"><h1>آزمایشگاه معاملات</h1><div id="health" role="status">دریافت گزارش از GitHub…</div></div>
+<section id="lab" hidden>
+<div class="row filters"><div class="group" id="period"><button data-kind="replay">بازپخش تاریخی</button><button data-kind="fwd">آزمون رو‌به‌جلو</button></div>
+<div class="group" dir="ltr" id="assets"><button data-coin="BTC">BTC</button><button data-coin="ETH">ETH</button></div>
+<select id="strategy" aria-label="مدل"></select></div>
+<p id="scope"></p>
+<div class="grid"><article>
+<div class="row"><h2 id="title"></h2><small id="market"></small></div>
+<div id="stats"></div>
+<div class="row"><span class="key">━ ارزش حساب &nbsp; <em>┄ مدل پایه</em></span><output id="hover" dir="ltr"></output></div>
+<canvas aria-label="ارزش حساب در مقایسه با مدل پایه بر حسب تتر"></canvas>
+<p id="target"></p><div id="position"></div></article>
+<aside><h2>مدل امروز چه یاد گرفت؟</h2><p id="training"></p><div id="decisions"></div>
+<p id="explain"></p><small id="review"></small></aside></div>
+<div class="row"><h2>مقایسهٔ ۱۲ روش</h2><small>برای دیدن نمودار، نام روش را انتخاب کن.</small></div>
+<div class="table"><table><thead><tr><th>روش</th><th>بازده</th><th>بیشترین افت</th><th>بسته‌شده</th><th>نرخ برد</th><th>وضعیت</th></tr></thead><tbody id="rank"></tbody></table></div>
+<div class="row"><h2 id="journal"></h2><button id="csv">دریافت CSV ↓</button></div>
+<div class="table"><table><thead><tr><th>ورود · تهران</th><th>جهت</th><th>الگو</th><th>ورود</th><th>حد ضرر</th><th>هدف</th><th>خروج</th><th>علت</th><th>خالص</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>روش آزمون، ریسک و محدودیت‌ها</summary>
+<p>هر حساب مستقل با ۱۰۰ تتر شروع می‌شود. در بازپخش، آموزش هر روز فقط از معاملات بسته‌شده در ۳۰ روز پیش از همان روز استفاده می‌کند. در پایان بازپخش پوزیشن باز بسته می‌شود. در آزمون رو‌به‌جلو نتیجه از زمان شروع ثبت و پوزیشن باز با قیمت پایانی ارزش‌گذاری می‌شود. نمودار حداکثر ۳۰ روز و دفتر حداکثر ۱۰۰ معاملهٔ اخیر را نشان می‌دهد.</p>
+<p>ریسک برنامه‌ریزی‌شده ۰٫۵٪، سقف ارزش موقعیت دو برابر موجودی و توقف ورود جدید در افت ۱۰٪ است. هزینه و لغزش فرضی هر طرف ۰٫۰۸٪ است. فاندینگ، لیکوییدیشن، حداقل حجم و پر شدن ناقص سفارش مدل نشده‌اند. هدف پژوهشی ۱۰٪ تضمین بازده نیست.</p>
+<p>داده از کندل یک‌ساعتهٔ توبیت می‌آید. اجرای GitHub ممکن است عقب بیفتد. ساعت‌های جاافتاده با دادهٔ تاریخی پردازش می‌شوند. صفحه هر پنج دقیقه گزارش تازه را بررسی می‌کند.</p></details>
+<footer id="version"></footer></section></main>
+<script src="lab.js"></script></body></html>
