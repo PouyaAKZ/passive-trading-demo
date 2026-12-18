@@ -46,7 +46,7 @@ function render(){
  const net=curve.length===721?100*(curve.at(-1)/curve[0]-1):null
  $('#target').textContent=net===null?'مقایسه با هدف ۱۰٪ پس از ۳۰ روز کامل فعال می‌شود.':'بازده ۳۰ روز اخیر ‎'+pct(net)+' · '+f(Math.abs(10-net))+' واحد درصد '+(net>=10?'بالاتر':'پایین‌تر')+' از هدف ۱۰٪'
  const p=o.pos
- $('#position').textContent=(o.halt?'ورود جدید متوقف است. ':'')+(p?((p.side===1?'خرید':'فروش')+' باز · ورود '+f(p.entry)+' · حد ضرر '+f(p.stop)+' · هدف '+f(p.target)):live?'پوزیشن باز ندارد.':'این بازپخش در انتهای دوره تسویه شده است.')
+ $('#position').textContent=(o.halt?'ورود جدید متوقف است. ':'')+(p?((p.side===1?'خرید':'فروش')+' باز · ورود '+f(p.entry)+' · حد ضرر '+f(p.stop)+' · هدف '+f(p.target)+' · نسبت موقعیت '+p.exposure.toFixed(3)+'×'):live?'پوزیشن باز ندارد.':'این بازپخش در انتهای دوره تسویه شده است.')
  const key=model==='strict'?'strict':'learner',choice=m.current[key]
  $('#training').textContent=names[key]+' · آموزش '+time(m.modelTime)+' تهران · حداقل '+(key==='strict'?10:5)+' نمونه برای هر روش در هر وضعیت'
  $('#decisions').innerHTML=Object.entries(choice).map(([k,s])=>'<div class="choice '+(k===m.regime?'active':'')+'"><span>'+regimes[k]+(k===m.regime?' • اکنون':'')+'</span><span>'+names[s.name]+'</span><small>'+(s.name==='cash'?'هیچ روش واجد شرایطی پیدا نشد':s.n+' معامله · امتیاز تعدیل‌شده '+s.score.toFixed(3))+'</small></div>').join('')
@@ -59,7 +59,11 @@ function render(){
  rows=o.trades.slice().reverse()
  $('#journal').textContent='دفتر معاملات · '+names[model]
  $('#csv').disabled=!rows.length
- $('#rows').innerHTML=rows.map(t=>'<tr>'+[time(t.time),t.side===1?'Long':'Short',names[t.mode],...[t.entry,t.stop,t.target,t.price].map(f),{end:'پایان دوره',gap:'شکاف',target:'هدف',stop:'حد ضرر'}[t.reason],f(t.pnl)].map((s,i)=>'<td dir="ltr" class="'+(i===8?tone(t.pnl):'')+'">'+s+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="9">هنوز معامله‌ای بسته نشده است.</td></tr>'
+ $('#rows').innerHTML=rows.map(t=>'<tr>'+[time(t.time),t.side===1?'Long':'Short',names[t.mode],...[t.entry,t.stop,t.target,t.price].map(f),{end:'پایان دوره',gap:'شکاف',target:'هدف',stop:'حد ضرر'}[t.reason],t.exposure.toFixed(3)+"×",f(t.pnl)].map((s,i)=>'<td dir="ltr" class="'+(i===9?tone(t.pnl):'')+'">'+s+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="10">هنوز معامله‌ای بسته نشده است.</td></tr>'
+ const lab=data.patterns?.[asset]
+ const title={engulf:'پوشای بدنه',inside:'شکست کندل درونی',break4h:'شکست محدودهٔ ۴ساعته'}
+ $('#ptest').textContent=lab?'تا '+time(lab.end)+' تهران · '+(end-lab.end>=86400000?'داده قدیمی است · ':'')+'انتخاب پیش از آزمون '+(lab.selection==='cash'?'انتظار':title[lab.selection.split('-')[0]]+' · '+lab.selection.split('-')[1]+' دقیقه'):'در انتظار دادهٔ معتبر'
+ $('#prows').innerHTML=(lab?.result||[]).map(({method,minutes,train,test})=>'<tr class="'+(method+'-'+minutes===lab.selection?'selected':'')+'"><td>'+title[method]+'</td><td>'+minutes+'</td><td dir="ltr">'+pct(train.net)+'</td><td dir="ltr" class="'+tone(test.net)+'">'+pct(test.net)+'</td><td dir="ltr">'+f(test.dd)+'%</td><td>'+test.count+(test.halt?' · توقف':'')+'</td><td>'+f(test.fees)+'</td><td dir="ltr">'+test.maxExposure+'×</td></tr>').join('')
  $('#version').textContent=data.version+' · Toobit · 1h · زمان پردازش '+time(data.updated)+' تهران'
  draw()
 }
