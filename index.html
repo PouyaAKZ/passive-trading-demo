@@ -34,6 +34,23 @@
 <div class="table"><table><thead><tr><th>روش</th><th>بازده</th><th>بیشترین افت</th><th>بسته‌شده</th><th>نرخ برد</th><th>وضعیت</th></tr></thead><tbody id="rank"></tbody></table></div>
 <div class="row"><h2 id="journal"></h2><button id="csv">دریافت CSV ↓</button></div>
 <div class="table"><table><thead><tr><th>ورود · تهران</th><th>جهت</th><th>الگو</th><th>ورود</th><th>حد ضرر</th><th>هدف</th><th>خروج</th><th>علت</th><th>نسبت موقعیت به حساب</th><th>خالص</th></tr></thead><tbody id="rows"></tbody></table></div>
+<section id="research">
+<h2>آزمایش‌های موتور دمو</h2>
+<p id="research-status" role="status"></p>
+<div class="table"><table><thead><tr><th>روش</th><th>خالص ٪</th><th>افت ٪</th><th>خروج</th><th>فرصت هم‌پوشان</th><th>کارمزد</th><th>لغزش</th><th>فاندینگ</th><th>لیکوییدیشن فرضی</th></tr></thead><tbody id="research-rows"></tbody></table></div>
+<label>روند ارزش حساب <select id="research-model"></select></label>
+<canvas id="research-curve" width="800" height="180" aria-label="نمودار ارزش حساب دمو"></canvas>
+<p id="research-decision"></p>
+<p>مقادیر هزینه به تتر هستند. ضریب‌های ۲ تا ۲۰۰ یک اندازهٔ موقعیت دارند و مارجین ایزوله را با فرض مارجین نگهداری ۰٫۴٪ آزمایش می‌کنند. در برخورد هم‌زمان داخل کندل، اولویت با لیکوییدیشن است. اعداد منطقه‌ای یا شرایط قرارداد صرافی در این سناریوها اعمال نشده‌اند.</p>
+<details><summary>پیشرفت آموزش و اثر خبر</summary>
+<p id="research-market"></p>
+<div class="table"><table><thead><tr><th>روز آموزش (UTC)</th><th>نمونه</th><th>برچسب آزمون</th><th>خطای مدل ۷۲ ساعته</th><th>خطای مبنا</th></tr></thead><tbody id="research-train"></tbody></table></div>
+<h3>پیش‌بینی‌های ثبت‌شدهٔ ۲۴ ساعته</h3>
+<div class="table"><table><thead><tr><th>زمان تهران</th><th>سناریو</th><th>قیمت مبدا</th><th>پس از ۲۴ ساعت</th><th>نتیجه</th></tr></thead><tbody id="research-forecasts"></tbody></table></div>
+<h3>بازده بعد از اطلاعیهٔ سیاست پولی فدرال رزرو</h3>
+<div class="table"><table><thead><tr><th>اطلاعیه</th><th>تهران</th><th>۱ ساعت</th><th>۲۴ ساعت</th></tr></thead><tbody id="research-news"></tbody></table></div>
+<p>واکنش قیمت از ابتدای کندل انتشار محاسبه می‌شود. در مدل مکث خبری، زمان اولین دریافت خبر ملاک است و هر خبر تازه حداکثر شش ساعت ورود را مکث می‌دهد.</p>
+</details></section>
 <h2>آزمایش الگوها و فاصلهٔ زمانی</h2>
 <p id="ptest"></p><div class="table"><table><thead><tr><th>روش</th><th>دقیقه</th><th>آموزش ۵ روز</th><th>آزمون ۵ روز</th><th>افت آزمون</th><th>معامله</th><th>هزینه (تتر)</th><th>اوج نسبت موقعیت</th></tr></thead><tbody id="prows"></tbody></table></div>
 <p>انتخاب بر اساس بازده پنج روز اول منهای نصف افت، حداقل پنج خروج و امتیاز مثبت است. پنج روز بعدی فقط برای ارزیابی است. شبیه‌سازی کندل‌ها در GitHub اجرا می‌شود. در هر سه بازه، خروج و حد ضرر با کندل ۵ دقیقه‌ای بررسی می‌شوند. نسبت موقعیت به حساب در لحظهٔ ورود محاسبه می‌شود.</p>
@@ -42,4 +59,4 @@
 <p>ریسک برنامه‌ریزی‌شده ۰٫۵٪، سقف ارزش موقعیت دو برابر موجودی و توقف ورود جدید در افت ۱۰٪ است. هزینه و لغزش فرضی هر طرف ۰٫۰۸٪ است. فاندینگ، لیکوییدیشن، حداقل حجم و پر شدن ناقص سفارش مدل نشده‌اند. هدف پژوهشی ۱۰٪ تضمین بازده نیست.</p>
 <p>داده از کندل یک‌ساعتهٔ توبیت می‌آید. اجرای GitHub ممکن است عقب بیفتد. ساعت‌های جاافتاده با دادهٔ تاریخی پردازش می‌شوند. صفحه هر پنج دقیقه گزارش تازه را بررسی می‌کند.</p></details>
 <footer id="version"></footer></section></main>
-<script src="lab.js?v=5"></script></body></html>
+<script src="lab.js?v=6"></script></body></html>

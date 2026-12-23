@@ -104,6 +104,7 @@ function render(){
  $('#prows').innerHTML=(lab?.result||[]).map(({method,minutes,train,test})=>'<tr class="'+(method+'-'+minutes===lab.selection?'selected':'')+'"><td>'+title[method]+'</td><td>'+minutes+'</td><td dir="ltr">'+pct(train.net)+'</td><td dir="ltr" class="'+tone(test.net)+'">'+pct(test.net)+'</td><td dir="ltr">'+f(test.dd)+'%</td><td>'+test.count+(test.halt?' · توقف':'')+'</td><td>'+f(test.fees)+'</td><td dir="ltr">'+test.maxExposure+'×</td></tr>').join('')
  $('#version').textContent=data.version+' · Toobit · 1h · زمان پردازش '+time(data.updated)+' تهران'
  draw()
+ renderResearch(data.research,asset,kind)
 }
 $('#strategy').onchange=e=>{model=e.target.value;render()}
 $('#lab').onclick=e=>{
@@ -131,4 +132,84 @@ async function refresh(){
  finally{$('#refresh').disabled=false}
 }
 $('#refresh').onclick=refresh
+
+
+const researchNames = {
+  base:'خروج ۱۲ ساعته',hold72:'خروج ۷۲ ساعته',barriers:'فقط حد سود یا ضرر',
+  trail:'حد ضرر متحرک',scale:'خروج پله‌ای',adaptive:'ریسک و خروج بر اساس وضعیت بازار',
+  chart:'شکست محدوده و برگشت از حمایت یا مقاومت', 'funding-filter':'فیلتر فاندینگ',
+  'news-pause':'مکث خبری',ml72:'مدل آموزش‌دیده با افق ۷۲ ساعت'
+}
+let researchChoice = 'hold72'
+const rValue = x => Number.isFinite(x)?f(x):'—'
+function rRows(selector, rows) {
+  $(selector).replaceChildren(...rows.map(values=>{
+    const row=document.createElement('tr')
+    for(const value of values){
+      const cell=row.insertCell()
+      if (value instanceof Node) cell.append(value)
+      else cell.textContent=value
+    }
+    return row
+  }))
+}
+function renderResearch(report, coin, period) {
+  const market=report?.markets[coin]
+  $('#research-status').textContent='در انتظار انتشار اولین گزارش موتور پژوهش از گیت‌هاب'
+  const window=market?.[period==='replay'?'replay':'forward']
+  if(!window)return
+  const forward=period!=='replay'
+  document.querySelectorAll('#research details').forEach(x=>x.hidden=false)
+  $('#research-status').textContent=(forward?'آزمون رو‌به‌جلو':'بازپخش تاریخی')+' · '+(window.hours?'از '+time(window.from)+' تا '+time(window.end):'در انتظار اولین کندل')+' · فاندینگ '+(window.fundingComplete?'پوشش کامل':'پوشش ناقص')+' · قیمت مارک '+window.markHours+' از '+window.hours+' ساعت'
+  const rows=Object.entries(window.results)
+  const label=id=>researchNames[id]??('آزمون فشار '+id.split('-')[1]+'×')
+  const select=$('#research-model')
+  select.replaceChildren(...rows.map(([id])=>new Option(label(id),id)))
+  if(!window.results[researchChoice])researchChoice='hold72'
+  select.value=researchChoice
+  select.onchange=()=>{researchChoice=select.value;paint()}
+  rRows('#research-rows',rows.map(([id,x])=>{
+    const incomplete=id.startsWith('margin-')&&x.missingMarks>0
+    return [label(id)+(incomplete?' · مارک ناقص':''),incomplete?'—':rValue(x.net),incomplete?'—':rValue(x.dd),
+      x.count,x.blocked,rValue(x.totals.fees),rValue(x.totals.slip),rValue(x.totals.funding),
+      id.startsWith('margin-')?(incomplete?'—':x.totals.liquidations):'—']
+  }))
+  const baseline=window.results.base
+  const comparisons=['hold72','barriers'].map(id=>{
+    const x=window.results[id]
+    const paired=(x.paired??[]).flatMap((t,i)=>{
+      const b=baseline.paired?.[i]
+      return Number.isFinite(t.pnl)&&Number.isFinite(b?.pnl)?[t.pnl-b.pnl]:[]
+    })
+    return label(id)+' '+paired.length+' از ۳۰ جفت بسته · اختلاف خالص '+rValue(paired.length?paired.reduce((a,b)=>a+b,0):null)+' تتر'
+  })
+  $('#research-decision').textContent=forward?comparisons.join(' | '):'این دوره برای بازپخش تاریخی است. انتخاب مدل به شواهد آزمون رو‌به‌جلو نیاز دارد.'
+  function paint(){
+    const canvas=$('#research-curve'),ctx=canvas.getContext('2d')
+    const width=canvas.width,height=canvas.height
+    ctx.clearRect(0,0,width,height)
+    const result=window.results[researchChoice]
+    const points=result.progress.map(p=>p.equity)
+    const incomplete=researchChoice.startsWith('margin-')&&result.missingMarks>0
+    if(incomplete||points.length<2)return
+    const min=Math.min(...points)-.01,max=Math.max(...points)+.01
+    ctx.strokeStyle='#8ce5c8';ctx.lineWidth=2;ctx.beginPath()
+    points.forEach((v,i)=>{const x=8+i*(width-68)/(points.length-1),y=8+(max-v)*(height-30)/(max-min);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)})
+    ctx.stroke()
+    ctx.fillStyle='#acbdc0';ctx.font='13px monospace'
+    ctx.fillText(rValue(max),width-52,16);ctx.fillText(rValue(min),width-52,height-18)
+  }
+  paint()
+  const c=market.context
+  $('#research-market').textContent='تغییر ۲۴ ساعته '+rValue(c.change24)+'٪ · حمایت '+rValue(c.support)+' · مقاومت '+rValue(c.resistance)+' · موقعیت باز بازار (واحد دارایی) '+rValue(c.interest)+' · آخرین فاندینگ '+(c.rate===null?'—':(100*c.rate).toFixed(4)+'٪')+(report.newsAvailable?'':' · دریافت تازهٔ خبر ناموفق بود')
+  rRows('#research-train',market.longerHistory.slice(-14).reverse().map(x=>[new Date(x.cut).toISOString().slice(0,10),x.n,x.labels,rValue(x.mae),rValue(x.naive)]))
+  rRows('#research-forecasts',[...c.forecasts].reverse().map(x=>[time(x.time),x.side===1?'صعود':x.side===-1?'نزول':'باقی‌ماندن در محدوده',rValue(x.price),rValue(x.actual),x.pass===null?'در انتظار':x.pass?'درست':'خطا']))
+  rRows('#research-news',[...c.reaction].reverse().map(x=>{
+    const link=document.createElement('a')
+    link.textContent=x.title
+    if(/^https:\/\/www\.federalreserve\.gov\//.test(x.link))link.href=x.link
+    return [link,time(x.time),rValue(x.h1),rValue(x.h24)]
+  }))
+}
+
 refresh();setInterval(refresh,300000)
